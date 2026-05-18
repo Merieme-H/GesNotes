@@ -1,0 +1,181 @@
+{% extends 'notes/base.html' %}
+{% load l10n %}
+{% block title %}Saisie — {{ matiere.nom }} · {{ groupe.nom }}{% endblock %}
+{% block page_title %}<i class="bi bi-pencil-square me-2" style="color:var(--teal)"></i>Saisie des notes{% endblock %}
+
+{% block content %}
+
+<!-- Header -->
+<div class="card mb-4 fu" style="background:linear-gradient(135deg,#14B8A6,#0D9488);border:none!important">
+    <div class="card-body py-3 px-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <div>
+            <div style="font-size:1.1rem;font-weight:900;color:#fff">{{ matiere.nom }}</div>
+            <div style="color:rgba(255,255,255,0.75);font-size:0.82rem">
+                <i class="bi bi-people-fill me-1"></i>{{ groupe.nom }}
+                &nbsp;·&nbsp;<i class="bi bi-layers me-1"></i>{{ matiere.module.nom }}
+                &nbsp;·&nbsp;Formule : <strong>40% CC + 60% Examen</strong>
+            </div>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            {% if autres_groupes %}
+            {% for ag in autres_groupes %}
+            <a href="{% url 'saisir_notes_groupe' ag.id matiere.id %}" class="btn btn-sm" style="background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.3)">
+                <i class="bi bi-people me-1"></i>{{ ag.nom }}
+            </a>
+            {% endfor %}
+            {% endif %}
+            <a href="{% url 'export_notes_csv' matiere.id %}" class="btn btn-sm" style="background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.3)">
+                <i class="bi bi-download me-1"></i>Export CSV
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Stat cards live -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3 fu fu1">
+        <div class="stat-card grad-blue h-100" style="padding:14px 16px">
+            <div class="stat-icon" style="font-size:1.3rem"><i class="bi bi-people-fill"></i></div>
+            <div class="stat-value" style="font-size:1.6rem">{{ etudiants_notes|length }}</div>
+            <div class="stat-label">Étudiants</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 fu fu2">
+        <div class="stat-card grad-green h-100" style="padding:14px 16px">
+            <div class="stat-icon" style="font-size:1.3rem"><i class="bi bi-check2-circle"></i></div>
+            <div class="stat-value" style="font-size:1.6rem" id="stat-admis">{% if stats_classe %}{{ stats_classe.nb_admis }}{% else %}0{% endif %}</div>
+            <div class="stat-label">Admis (≥10)</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 fu fu3">
+        <div class="stat-card grad-amber h-100" style="padding:14px 16px">
+            <div class="stat-icon" style="font-size:1.3rem"><i class="bi bi-graph-up"></i></div>
+            <div class="stat-value" style="font-size:1.6rem" id="stat-moy">{% if stats_classe %}{{ stats_classe.moyenne }}{% else %}—{% endif %}</div>
+            <div class="stat-label">Moy. groupe</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 fu fu4">
+        <div class="stat-card grad-pink h-100" style="padding:14px 16px">
+            <div class="stat-icon" style="font-size:1.3rem"><i class="bi bi-percent"></i></div>
+            <div class="stat-value" style="font-size:1.6rem" id="stat-taux">{% if stats_classe %}{{ stats_classe.taux_reussite }}%{% else %}—{% endif %}</div>
+            <div class="stat-label">Taux réussite</div>
+        </div>
+    </div>
+</div>
+
+<!-- Tableau -->
+<div class="card fu">
+    <div class="card-header d-flex align-items-center justify-content-between">
+        <div><i class="bi bi-table me-2" style="color:var(--primary)"></i>{{ groupe.nom }} — {{ matiere.nom }}</div>
+        <span style="font-size:0.72rem;color:#94A3B8;font-weight:600">Les moyennes se calculent automatiquement</span>
+    </div>
+    <div class="card-body p-0">
+        <form method="post">
+            {% csrf_token %}
+            <div class="table-responsive">
+                <table class="table mb-0" id="notesTable">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Étudiant</th>
+                            <th>Matricule</th>
+                            <th style="color:#4F6EF7"><i class="bi bi-pencil me-1"></i>CC /20</th>
+                            <th style="color:#14B8A6"><i class="bi bi-file-earmark-text me-1"></i>Examen /20</th>
+                            <th class="text-center">Moyenne</th>
+                            <th class="text-center">Statut</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for etudiant, note in etudiants_notes %}
+                    <tr>
+                        <td style="color:#CBD5E1;font-family:'Space Mono',monospace;font-weight:700">{{ forloop.counter }}</td>
+                        <td style="font-weight:800">{{ etudiant.user.get_full_name|default:etudiant.user.username }}</td>
+                        <td><span style="font-family:'Space Mono',monospace;font-size:0.76rem;background:#EEF2FF;padding:3px 8px;border-radius:6px;color:#4F6EF7;font-weight:700">{{ etudiant.matricule }}</span></td>
+                        <td>
+                            <input type="number"
+                            name="cc_{{ etudiant.id }}"
+                            value="{% if note and note.note_cc is not None %}{{ note.note_cc|unlocalize }}{% endif %}"
+                            min="0"
+                            max="20"
+                            step="0.25"
+                            class="form-control cc-input"
+                            style="width:88px;border-color:#C7D2FE;font-family:'Space Mono',monospace;text-align:center;font-size:0.83rem"
+                            placeholder="—">
+                        </td>
+                        <td>
+                            <input type="number"
+                                name="examen_{{ etudiant.id }}"
+                                value="{% if note and note.note_examen is not None %}{{ note.note_examen|unlocalize }}{% endif %}"
+                                min="0"
+                                max="20"
+                                step="0.25"
+                                class="form-control examen-input"
+                                style="width:88px;border-color:#99F6E4;font-family:'Space Mono',monospace;text-align:center;font-size:0.83rem"
+                                placeholder="—">
+                        </td>
+                        <td class="text-center">
+                            <span class="moyenne-cell note-pill note-neutral">
+                                {% if note and note.moyenne %}{{ note.moyenne }}{% else %}—{% endif %}
+                            </span>
+                        </td>
+                        <td class="text-center statut-cell">
+                            {% if note and note.moyenne is not None %}
+                                {% if note.moyenne >= 10 %}<span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Admis</span>
+                                {% else %}<span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i>Ajourné</span>{% endif %}
+                            {% else %}<span style="color:#CBD5E1"><i class="bi bi-dash"></i></span>{% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="d-flex gap-2 p-3" style="border-top:1px solid #F1F5F9">
+                <button type="submit" class="btn btn-success px-4">
+                    <i class="bi bi-floppy2-fill me-2"></i>Enregistrer
+                </button>
+                <a href="{% url 'professeur_dashboard' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-2"></i>Retour
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const rows = document.querySelectorAll('#notesTable tbody tr');
+function updateRow(row) {
+    const cc = parseFloat(row.querySelector('.cc-input').value);
+    const ex = parseFloat(row.querySelector('.examen-input').value);
+    const moyEl  = row.querySelector('.moyenne-cell');
+    const statEl = row.querySelector('.statut-cell');
+    if (!isNaN(cc) && !isNaN(ex)) {
+        const moy = Math.round((cc * 0.4 + ex * 0.6) * 100) / 100;
+        moyEl.textContent = moy;
+        moyEl.className = 'moyenne-cell note-pill ' + (moy >= 12 ? 'note-success' : moy >= 10 ? 'note-warning' : 'note-danger');
+        statEl.innerHTML = moy >= 10
+            ? '<span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Admis</span>'
+            : '<span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i>Ajourné</span>';
+    } else {
+        moyEl.textContent = '—'; moyEl.className = 'moyenne-cell note-pill note-neutral';
+        statEl.innerHTML = '<span style="color:#CBD5E1"><i class="bi bi-dash"></i></span>';
+    }
+    updateStats();
+}
+function updateStats() {
+    let moys = [];
+    rows.forEach(row => { const v = parseFloat(row.querySelector('.moyenne-cell').textContent); if (!isNaN(v)) moys.push(v); });
+    if (moys.length) {
+        const admis = moys.filter(m => m >= 10).length;
+        document.getElementById('stat-admis').textContent = admis;
+        document.getElementById('stat-moy').textContent   = (moys.reduce((a,b)=>a+b,0)/moys.length).toFixed(2);
+        document.getElementById('stat-taux').textContent  = Math.round(admis/moys.length*100) + '%';
+    }
+}
+rows.forEach(row => {
+    row.querySelector('.cc-input').addEventListener('input',    () => updateRow(row));
+    row.querySelector('.examen-input').addEventListener('input', () => updateRow(row));
+});
+</script>
+{% endblock %}

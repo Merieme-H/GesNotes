@@ -1,0 +1,241 @@
+{% extends 'notes/base.html' %}
+{% block title %}Mes Notes — GesNotes{% endblock %}
+{% block page_title %}<i class="bi bi-grid-1x2-fill me-2" style="color:var(--primary)"></i>Tableau de bord{% endblock %}
+
+{% block content %}
+
+<!-- ── Stat cards ──────────────────────────────────── -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3 fu fu1">
+        <div class="stat-card grad-blue h-100">
+            <div class="stat-icon"><i class="bi bi-trophy-fill"></i></div>
+            <div class="stat-value">
+                {% if moyenne_generale %}{{ moyenne_generale }}{% else %}—{% endif %}
+                <span style="font-size:0.9rem;opacity:0.6">/20</span>
+            </div>
+            <div class="stat-label">Moyenne générale</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 fu fu2">
+        <div class="stat-card grad-teal h-100">
+            <div class="stat-icon"><i class="bi bi-layers-fill"></i></div>
+            <div class="stat-value">{{ modules_data|length }}</div>
+            <div class="stat-label">Modules</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 fu fu3">
+        <div class="stat-card grad-purple h-100">
+            <div class="stat-icon"><i class="bi bi-journal-bookmark-fill"></i></div>
+            <div class="stat-value">{{ total_notes }}</div>
+            <div class="stat-label">Notes saisies</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 fu fu4">
+        <div class="stat-card {% if matieres_danger > 0 %}grad-pink{% else %}grad-green{% endif %} h-100">
+            <div class="stat-icon"><i class="bi bi-{% if matieres_danger > 0 %}exclamation-triangle-fill{% else %}check-circle-fill{% endif %}"></i></div>
+            <div class="stat-value">{{ matieres_danger }}</div>
+            <div class="stat-label">Matières < 10</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- ── Notes par module ─────────────────────── -->
+    <div class="col-lg-8">
+        {% for data in modules_data %}
+        <div class="card mb-3 fu" style="animation-delay:{{ forloop.counter0 }}00ms">
+            <!-- En-tête du module -->
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center gap-2">
+                    <div style="width:10px;height:10px;border-radius:3px;background:var(--primary)"></div>
+                    <span style="font-weight:900;color:#1E293B">{{ data.module.nom }}</span>
+                    <span style="font-size:0.72rem;color:#94A3B8;font-weight:700">coef.{{ data.module.coefficient }}</span>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    {% if data.moyenne_module is not None %}
+                        <span class="note-pill {% if data.moyenne_module >= 12 %}note-success{% elif data.moyenne_module >= 10 %}note-warning{% else %}note-danger{% endif %}">
+                            {{ data.moyenne_module }}/20
+                        </span>
+                    {% else %}
+                        <span class="note-pill note-neutral">En attente</span>
+                    {% endif %}
+                    
+                </div>
+            </div>
+
+            <!-- Tableau des matières -->
+            <div class="card-body p-0">
+                <table class="table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Matière</th>
+                            <th class="text-center">CC /20</th>
+                            <th class="text-center">Examen /20</th>
+                            <th style="min-width:160px">Moyenne</th>
+                            <th class="text-center">Prédiction</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for note in data.notes %}
+                    <tr>
+                        <td>
+                            <div style="font-weight:800">{{ note.matiere.nom }}</div>
+                            <small style="color:#94A3B8;font-size:0.72rem">coef.{{ note.matiere.coefficient }}</small>
+                        </td>
+                        <td class="text-center">
+                            {% if note.note_cc is not None %}
+                                <span class="note-pill {% if note.note_cc >= 12 %}note-success{% elif note.note_cc >= 10 %}note-warning{% else %}note-danger{% endif %}">{{ note.note_cc }}</span>
+                            {% else %}<span style="color:#CBD5E1">—</span>{% endif %}
+                        </td>
+                        <td class="text-center">
+                            {% if note.note_examen is not None %}
+                                <span class="note-pill {% if note.note_examen >= 12 %}note-success{% elif note.note_examen >= 10 %}note-warning{% else %}note-danger{% endif %}">{{ note.note_examen }}</span>
+                            {% else %}<span style="color:#CBD5E1">—</span>{% endif %}
+                        </td>
+                        <td>
+                            {% if note.moyenne is not None %}
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="prog-bar flex-grow-1">
+                                    <div class="prog-fill {% if note.moyenne >= 12 %}bg-success{% elif note.moyenne >= 10 %}bg-warning{% else %}bg-danger{% endif %}"
+                                         style="width:{% widthratio note.moyenne 20 100 %}%"></div>
+                                </div>
+                                <span style="font-family:'Space Mono',monospace;font-size:0.8rem;font-weight:700;min-width:30px">{{ note.moyenne }}</span>
+                            </div>
+                            {% else %}<span style="color:#CBD5E1">—</span>{% endif %}
+                        </td>
+                        <td class="text-center">
+                            {% with pred=note.prediction_reussite %}
+                            {% if pred %}
+                                <span class="badge rounded-pill bg-{% if pred.0 == 'success' %}success{% elif pred.0 == 'warning' %}warning text-dark{% else %}danger{% endif %}"
+                                      style="font-size:0.68rem">
+                                    {% if pred.0 == 'success' %}<i class="bi bi-check-circle me-1"></i>Bonne proba.
+                                    {% elif pred.0 == 'warning' %}<i class="bi bi-dash-circle me-1"></i>Incertain
+                                    {% else %}<i class="bi bi-x-circle me-1"></i>Risque
+                                    {% endif %}
+                                </span>
+                            {% else %}<span style="color:#CBD5E1">—</span>{% endif %}
+                            {% endwith %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% empty %}
+        <div class="card p-5 text-center fu">
+            <i class="bi bi-inbox" style="font-size:3rem;color:#CBD5E1"></i>
+            <h5 style="color:#94A3B8;margin-top:12px;font-weight:800">Aucune note disponible</h5>
+            <p style="color:#CBD5E1;font-size:0.88rem">Vos notes apparaîtront ici une fois saisies par vos professeurs.</p>
+        </div>
+        {% endfor %}
+
+        <a href="{% url 'simulation_moyenne' %}" class="btn btn-outline-primary fu">
+            <i class="bi bi-calculator-fill me-2"></i>Simuler ma moyenne
+        </a>
+
+    </div>
+
+    <!-- ── Barres horizontales + résumé ───────────── -->
+    <div class="col-lg-4" id="sticky-col">
+        <div class="card p-4 fu fu2" id="sticky-panel">
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <div style="width:10px;height:10px;border-radius:3px;background:var(--primary)"></div>
+                <span style="font-weight:900">Moyennes par module</span>
+            </div>
+
+            {% if modules_data %}
+                <div class="d-flex flex-column gap-3">
+                {% for data in modules_data %}
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span style="font-size:0.8rem;font-weight:800;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px">
+                                {{ data.module.nom }}
+                            </span>
+                            {% if data.moyenne_module is not None %}
+                            <span class="note-pill {% if data.moyenne_module >= 12 %}note-success{% elif data.moyenne_module >= 10 %}note-warning{% else %}note-danger{% endif %}" style="font-family:'Space Mono',monospace;font-size:0.78rem;min-width:44px;text-align:center">
+                                {{ data.moyenne_module }}
+                            </span>
+                            {% else %}
+                            <span class="note-pill note-neutral" style="font-size:0.75rem">—</span>
+                            {% endif %}
+                        </div>
+                        <div style="height:10px;background:#F1F5F9;border-radius:5px;overflow:hidden">
+                            {% if data.moyenne_module is not None %}
+                            <div style="height:100%;border-radius:5px;width:{% widthratio data.moyenne_module 20 100 %}%;background:{% if data.moyenne_module >= 12 %}linear-gradient(90deg,#22C55E,#4ADE80){% elif data.moyenne_module >= 10 %}linear-gradient(90deg,#F59E0B,#FBBF24){% else %}linear-gradient(90deg,#EF4444,#F87171){% endif %};transition:width 1s ease"></div>
+                            {% else %}
+                            <div style="height:100%;width:0;border-radius:5px;background:#E2E8F0"></div>
+                            {% endif %}
+                        </div>
+                        {% if data.moyenne_module is not None %}
+                        <div style="font-size:0.65rem;color:#CBD5E1;font-weight:700;margin-top:2px;text-align:right">
+                            coef. {{ data.module.coefficient }}
+                        </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+                </div>
+                <div class="d-flex gap-3 mt-4 pt-3" style="border-top:1px solid #F1F5F9">
+                    <div class="d-flex align-items-center gap-1">
+                        <div style="width:10px;height:10px;border-radius:2px;background:#22C55E"></div>
+                        <span style="font-size:0.7rem;color:#94A3B8;font-weight:700">&ge; 12</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-1">
+                        <div style="width:10px;height:10px;border-radius:2px;background:#F59E0B"></div>
+                        <span style="font-size:0.7rem;color:#94A3B8;font-weight:700">10–12</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-1">
+                        <div style="width:10px;height:10px;border-radius:2px;background:#EF4444"></div>
+                        <span style="font-size:0.7rem;color:#94A3B8;font-weight:700">&lt; 10</span>
+                    </div>
+                </div>
+            {% else %}
+                <div class="text-center py-4" style="color:#CBD5E1">
+                    <i class="bi bi-bar-chart-line" style="font-size:2.5rem"></i>
+                    <p style="font-size:0.84rem;margin-top:8px">Graphique disponible<br>après saisie des notes</p>
+                </div>
+            {% endif %}
+        </div>
+
+        {% if moyenne_generale %}
+        <div class="card mt-3 p-4 fu fu3 grad-blue" style="border:none!important">
+            <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;color:rgba(255,255,255,0.7)">
+                <i class="bi bi-award-fill me-1"></i>Moyenne générale
+            </div>
+            <div style="font-size:3rem;font-weight:900;font-family:'Space Mono',monospace;color:#fff;line-height:1.1;margin-top:6px">
+                {{ moyenne_generale }}<span style="font-size:1.1rem;opacity:0.5">/20</span>
+            </div>
+            <div style="font-size:0.84rem;color:rgba(255,255,255,0.8);margin-top:6px">
+                {% if moyenne_generale >= 14 %}<i class="bi bi-stars me-1"></i>Excellent travail !
+                {% elif moyenne_generale >= 12 %}<i class="bi bi-hand-thumbs-up me-1"></i>Bonne performance !
+                {% elif moyenne_generale >= 10 %}<i class="bi bi-emoji-neutral me-1"></i>Passable, courage !
+                {% else %}<i class="bi bi-exclamation-circle me-1"></i>Efforts nécessaires.
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── Sticky panel fixe en desktop ── */
+@media (min-width: 992px) {
+    #sticky-col {
+        position: sticky;
+        top: 76px;          /* hauteur topbar */
+        height: fit-content;
+        align-self: flex-start;
+    }
+}
+
+
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+
+</script>
+{% endblock %}

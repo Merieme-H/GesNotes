@@ -1,0 +1,174 @@
+{% extends 'notes/base.html' %}
+{% block title %}Simulation — GesNotes{% endblock %}
+{% block page_title %}<i class="bi bi-calculator-fill me-2" style="color:var(--warning)"></i>Simulation de moyenne{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+
+    <!-- ── Formulaire ─────────────────────────────── -->
+    <div class="col-lg-5">
+        <div class="card p-4 fu">
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <div style="width:10px;height:10px;border-radius:3px;background:var(--warning)"></div>
+                <span style="font-weight:900">Paramètres</span>
+            </div>
+            <p style="color:#94A3B8;font-size:0.85rem;font-weight:600;margin-bottom:20px">
+                Trouvez la note d'examen à obtenir pour atteindre votre objectif.<br>
+                <strong style="color:#475569">Formule : Moy = 0.4 × CC + 0.6 × Examen</strong>
+            </p>
+
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-4">
+                    <label class="form-label"><i class="bi bi-book me-1"></i>Matière</label>
+                    {% if notes %}
+                    <select name="note_id" class="form-select" required>
+                        {% for note in notes %}
+                        <option value="{{ note.id }}">
+                            {{ note.matiere.nom }} — CC : {{ note.note_cc }}/20
+                        </option>
+                        {% endfor %}
+                    </select>
+                    {% else %}
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        Aucune note CC disponible. Attendez que votre professeur saisisse vos notes de CC.
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label"><i class="bi bi-bullseye me-1"></i>Objectif de moyenne</label>
+                    <div class="d-flex align-items-center gap-3 mb-2">
+                        <input type="range" id="slider" min="0" max="20" step="0.5" value="12"
+                               style="flex:1;accent-color:var(--primary)">
+                        <input type="number" name="cible" id="cible-input" min="0" max="20" step="0.5" value="12" required
+                               class="form-control" style="width:80px;text-align:center;font-family:'Space Mono',monospace;font-size:1.1rem;font-weight:900">
+                    </div>
+                    <!-- Presets rapides -->
+                    <div class="d-flex flex-wrap gap-2 mt-2">
+                        <button type="button" class="btn btn-sm btn-outline-danger preset" data-val="10">10 — Passable</button>
+                        <button type="button" class="btn btn-sm btn-outline-warning preset" data-val="12">12 — Bien</button>
+                        <button type="button" class="btn btn-sm btn-outline-success preset" data-val="14">14 — TB</button>
+                        <button type="button" class="btn btn-sm btn-outline-primary preset" data-val="16">16 — Excel.</button>
+                    </div>
+                </div>
+
+                {% if notes %}
+                <button type="submit" class="btn btn-primary w-100 py-3">
+                    <i class="bi bi-calculator me-2"></i>Calculer la note requise
+                </button>
+                {% endif %}
+            </form>
+
+            <a href="{% url 'etudiant_dashboard' %}" class="btn btn-outline-secondary w-100 mt-2">
+                <i class="bi bi-arrow-left me-2"></i>Retour
+            </a>
+        </div>
+    </div>
+
+    <!-- ── Résultat ───────────────────────────────── -->
+    <div class="col-lg-7">
+        {% if resultat %}
+        <div class="card p-4 fu" style="border:2px solid {% if resultat.impossible %}#FEE2E2{% elif resultat.deja_acquis %}#DCFCE7{% else %}#DBEAFE{% endif %}!important">
+            <div class="d-flex align-items-center gap-2 mb-4">
+                <div style="width:10px;height:10px;border-radius:3px;background:{% if resultat.impossible %}var(--danger){% elif resultat.deja_acquis %}var(--success){% else %}var(--primary){% endif %}"></div>
+                <span style="font-weight:900">Résultat — {{ resultat.matiere.nom }}</span>
+            </div>
+
+            <!-- 3 mini-cards -->
+            <div class="row g-3 mb-4">
+                <div class="col-4">
+                    <div style="background:#EEF2FF;border-radius:10px;padding:14px;text-align:center">
+                        <div style="font-size:0.68rem;font-weight:800;color:#94A3B8;text-transform:uppercase;letter-spacing:0.5px">Note CC</div>
+                        <div style="font-size:1.8rem;font-weight:900;color:#4F6EF7;font-family:'Space Mono',monospace">{{ resultat.note_cc }}</div>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div style="background:#FFF7ED;border-radius:10px;padding:14px;text-align:center">
+                        <div style="font-size:0.68rem;font-weight:800;color:#94A3B8;text-transform:uppercase;letter-spacing:0.5px">Objectif</div>
+                        <div style="font-size:1.8rem;font-weight:900;color:#F59E0B;font-family:'Space Mono',monospace">{{ resultat.cible }}</div>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div style="background:{% if resultat.impossible %}#FEE2E2{% elif resultat.deja_acquis %}#DCFCE7{% else %}#DBEAFE{% endif %};border-radius:10px;padding:14px;text-align:center">
+                        <div style="font-size:0.68rem;font-weight:800;color:#94A3B8;text-transform:uppercase;letter-spacing:0.5px">Examen requis</div>
+                        <div style="font-size:1.8rem;font-weight:900;
+                                    color:{% if resultat.impossible %}#EF4444{% elif resultat.deja_acquis %}#22C55E{% else %}#3B82F6{% endif %};
+                                    font-family:'Space Mono',monospace">
+                            {% if resultat.impossible %}> 20{% elif resultat.deja_acquis %}< 0{% else %}{{ resultat.examen_requis }}{% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Barre visuelle -->
+            {% if not resultat.impossible and not resultat.deja_acquis %}
+            <div class="mb-4">
+                <div class="d-flex justify-content-between" style="font-size:0.72rem;color:#94A3B8;font-weight:700;margin-bottom:6px">
+                    <span>0</span><span>Note d'examen requise : {{ resultat.examen_requis }}/20</span><span>20</span>
+                </div>
+                <div style="height:18px;background:#E2E8F0;border-radius:9px;overflow:hidden">
+                    <div style="height:100%;
+                                width:{% widthratio resultat.examen_requis 20 100 %}%;
+                                background:{% if resultat.examen_requis <= 10 %}linear-gradient(90deg,#22C55E,#4ADE80){% elif resultat.examen_requis <= 14 %}linear-gradient(90deg,#F59E0B,#FBBF24){% else %}linear-gradient(90deg,#EF4444,#F87171){% endif %};
+                                border-radius:9px;
+                                display:flex;align-items:center;justify-content:center;
+                                font-size:0.72rem;font-weight:900;color:#fff">
+                        {{ resultat.examen_requis }}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Message final -->
+            <div class="alert mb-0"
+                 style="background:{% if resultat.impossible %}#FEE2E2{% elif resultat.deja_acquis %}#DCFCE7{% else %}#DBEAFE{% endif %}">
+                {% if resultat.impossible %}
+                    <i class="bi bi-x-circle-fill me-2" style="color:#EF4444"></i>
+                    <strong>Objectif impossible.</strong> Même avec 20/20 à l'examen, tu ne peux pas atteindre {{ resultat.cible }}/20 avec ta note de CC ({{ resultat.note_cc }}/20).
+                {% elif resultat.deja_acquis %}
+                    <i class="bi bi-check-circle-fill me-2" style="color:#22C55E"></i>
+                    <strong>Objectif déjà acquis !</strong> Même sans aller à l'examen, ta note de CC garantit cette moyenne. Félicitations !
+                {% else %}
+                    <i class="bi bi-info-circle-fill me-2" style="color:#3B82F6"></i>
+                    <strong>C'est faisable !</strong> Tu dois obtenir <strong>{{ resultat.examen_requis }}/20</strong> à l'examen pour atteindre {{ resultat.cible }}/20.
+                {% endif %}
+            </div>
+        </div>
+
+        {% else %}
+        <!-- Placeholder -->
+        <div class="card p-5 text-center fu" style="border:2px dashed #E2E8F0!important;background:transparent!important;box-shadow:none!important">
+            <i class="bi bi-calculator" style="font-size:4rem;color:#E2E8F0"></i>
+            <h5 style="color:#CBD5E1;font-weight:800;margin-top:16px">Votre résultat apparaîtra ici</h5>
+            <p style="color:#E2E8F0;font-size:0.85rem">Choisissez une matière et un objectif, puis cliquez sur "Calculer".</p>
+            <div style="background:#F8FAFF;border-radius:10px;padding:14px;display:inline-block;margin:12px auto 0">
+                <div style="font-size:0.72rem;color:#94A3B8;font-weight:800;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px">Formule</div>
+                <div style="font-family:'Space Mono',monospace;font-size:0.95rem;color:#4F6EF7;font-weight:700">
+                    Moy = 0.4 × CC + 0.6 × Examen
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const slider = document.getElementById('slider');
+const input  = document.getElementById('cible-input');
+if (slider && input) {
+    slider.addEventListener('input', () => input.value = slider.value);
+    input.addEventListener('input',  () => { if (input.value >= 0 && input.value <= 20) slider.value = input.value; });
+}
+document.querySelectorAll('.preset').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const v = btn.dataset.val;
+        if (slider) slider.value = v;
+        if (input)  input.value  = v;
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,215 @@
+{% extends 'notes/base.html' %}
+{% block title %}Classement — {{ groupe.nom }}{% endblock %}
+{% block page_title %}<i class="bi bi-trophy-fill me-2" style="color:#F59E0B"></i>Classement{{ groupe.nom }}{% endblock %}
+
+{% block content %}
+
+<!-- Header -->
+<div class="card mb-4 fu" style="background:linear-gradient(135deg,#F59E0B,#EF4444);border:none!important">
+    <div class="card-body py-3 px-4 d-flex align-items-center gap-3">
+        <i class="bi bi-trophy-fill" style="font-size:2.2rem;color:#fff;opacity:0.9"></i>
+        <div>
+            <div style="font-size:1.15rem;font-weight:900;color:#fff">{{ groupe.nom }} — {{ groupe.filiere.nom }}</div>
+            <div style="color:rgba(255,255,255,0.8);font-size:0.83rem">
+                <i class="bi bi-people-fill me-1"></i>{{ classement|length }} étudiant{% if classement|length > 1 %}s{% endif %}
+                &nbsp;·&nbsp;<i class="bi bi-sort-down-alt me-1"></i>Classé par moyenne décroissante
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Podium top 3 -->
+{% if classement|length >= 3 %}
+<div class="d-flex justify-content-center align-items-end gap-3 mb-4 fu fu1">
+
+    <!-- 2ème -->
+    {% with item=classement.1 %}
+    <div class="text-center" style="flex:1;max-width:180px">
+        <div class="card p-3 mb-0" style="margin-bottom:-4px!important;border-color:#CBD5E1!important">
+            <i class="bi bi-award-fill" style="font-size:2rem;color:#94A3B8"></i>
+            <div style="font-weight:900;font-size:0.86rem;color:#1E293B;margin-top:4px;line-height:1.2">
+                {{ item.etudiant.user.get_full_name|default:item.etudiant.user.username }}
+            </div>
+            <div style="font-size:0.7rem;color:#94A3B8;font-family:'Space Mono',monospace">{{ item.etudiant.matricule }}</div>
+            {% if item.moyenne %}<span class="note-pill note-warning mt-2 d-inline-block">{{ item.moyenne }}/20</span>{% endif %}
+        </div>
+        <div style="height:48px;background:linear-gradient(to bottom,#94A3B8,#64748B);border-radius:0 0 6px 6px"></div>
+        <div class="mt-1" style="font-size:0.68rem;font-weight:800;color:#64748B">2ÈME</div>
+    </div>
+    {% endwith %}
+
+    <!-- 1er -->
+    {% with item=classement.0 %}
+    <div class="text-center" style="flex:1;max-width:200px">
+        <div class="card p-3 mb-0" style="margin-bottom:-4px!important;border-color:#F59E0B!important;box-shadow:0 4px 20px rgba(245,158,11,0.3)!important;background:#FFFBEB!important">
+            <i class="bi bi-trophy-fill" style="font-size:2.5rem;color:#F59E0B"></i>
+            <div style="font-weight:900;font-size:0.9rem;color:#1E293B;margin-top:4px;line-height:1.2">
+                {{ item.etudiant.user.get_full_name|default:item.etudiant.user.username }}
+            </div>
+            <div style="font-size:0.7rem;color:#94A3B8;font-family:'Space Mono',monospace">{{ item.etudiant.matricule }}</div>
+            {% if item.moyenne %}<span class="note-pill note-success mt-2 d-inline-block" style="font-size:0.9rem">{{ item.moyenne }}/20</span>{% endif %}
+        </div>
+        <div style="height:76px;background:linear-gradient(to bottom,#F59E0B,#D97706);border-radius:0 0 6px 6px"></div>
+        <div class="mt-1" style="font-size:0.68rem;font-weight:800;color:#D97706">1ÈRE PLACE</div>
+    </div>
+    {% endwith %}
+
+    <!-- 3ème -->
+    {% with item=classement.2 %}
+    <div class="text-center" style="flex:1;max-width:180px">
+        <div class="card p-3 mb-0" style="margin-bottom:-4px!important;border-color:#D97706!important">
+            <i class="bi bi-award" style="font-size:1.8rem;color:#CD7F32"></i>
+            <div style="font-weight:900;font-size:0.83rem;color:#1E293B;margin-top:4px;line-height:1.2">
+                {{ item.etudiant.user.get_full_name|default:item.etudiant.user.username }}
+            </div>
+            <div style="font-size:0.7rem;color:#94A3B8;font-family:'Space Mono',monospace">{{ item.etudiant.matricule }}</div>
+            {% if item.moyenne %}<span class="note-pill note-danger mt-2 d-inline-block">{{ item.moyenne }}/20</span>{% endif %}
+        </div>
+        <div style="height:32px;background:linear-gradient(to bottom,#CD7F32,#A0522D);border-radius:0 0 6px 6px"></div>
+        <div class="mt-1" style="font-size:0.68rem;font-weight:800;color:#A0522D">3ÈME</div>
+    </div>
+    {% endwith %}
+
+</div>
+{% endif %}
+
+<div class="row g-4">
+    <!-- Classement complet -->
+    <div class="col-lg-8">
+        <div class="card fu fu1">
+            <div class="card-header"><i class="bi bi-list-ol me-2" style="color:var(--primary)"></i>Classement complet</div>
+            <div class="card-body p-0">
+                <table class="table mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width:70px">Rang</th>
+                            <th>Étudiant</th>
+                            <th>Matricule</th>
+                            <th class="text-center">Moyenne</th>
+                            <th>Barre</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for item in classement %}
+                    <tr style="{% if item.rang == 1 %}background:#FFFBEA{% endif %}{% if item.est_moi %}outline:2px solid #4F6EF7;{% endif %}">
+                        <td>
+                            <div style="width:32px;height:32px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:0.85rem;
+                                {% if item.rang == 1 %}background:#F59E0B;color:#fff
+                                {% elif item.rang == 2 %}background:#94A3B8;color:#fff
+                                {% elif item.rang == 3 %}background:#CD7F32;color:#fff
+                                {% else %}background:#F1F5F9;color:#64748B{% endif %}">
+                                {% if item.rang == 1 %}<i class="bi bi-trophy-fill"></i>{% else %}{{ item.rang }}{% endif %}
+                            </div>
+                        </td>
+                        <td style="font-weight:{% if item.rang <= 3 %}900{% else %}700{% endif %}">
+                            {{ item.etudiant.user.get_full_name|default:item.etudiant.user.username }}
+                            {% if item.est_moi %}<span class="badge bg-primary ms-1" style="font-size:0.62rem">Moi</span>{% endif %}
+                        </td>
+                        <td>
+                            <span style="font-family:'Space Mono',monospace;font-size:0.76rem;background:#EEF2FF;padding:3px 8px;border-radius:6px;color:#4F6EF7;font-weight:700">
+                                {{ item.etudiant.matricule }}
+                            </span>
+                        </td>
+                        <td class="text-center">
+                            {% if item.moyenne is not None %}
+                            <span class="note-pill {% if item.moyenne >= 12 %}note-success{% elif item.moyenne >= 10 %}note-warning{% else %}note-danger{% endif %}">
+                                {{ item.moyenne }}/20
+                            </span>
+                            {% else %}<span style="color:#CBD5E1">—</span>{% endif %}
+                        </td>
+                        <td style="padding-right:18px">
+                            {% if item.moyenne is not None %}
+                            <div class="prog-bar" style="min-width:80px">
+                                <div class="prog-fill {% if item.moyenne >= 12 %}bg-success{% elif item.moyenne >= 10 %}bg-warning{% else %}bg-danger{% endif %}"
+                                     style="width:{% widthratio item.moyenne 20 100 %}%"></div>
+                            </div>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="text-center py-5" style="color:#CBD5E1">
+                        <i class="bi bi-inbox" style="font-size:2rem;display:block;margin-bottom:8px"></i>
+                        Aucune note disponible
+                    </td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Distribution -->
+    <div class="col-lg-4">
+        <div class="card p-4 fu fu2">
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <div style="width:10px;height:10px;border-radius:3px;background:var(--primary)"></div>
+                <span style="font-weight:900">Distribution</span>
+            </div>
+            <canvas id="distChart"></canvas>
+
+            <!-- Stats rapides -->
+            {% if classement %}
+            {% with moys=classement %}
+            <div class="mt-3 pt-3" style="border-top:1px solid #F1F5F9">
+                <div class="row g-2 text-center">
+                    <div class="col-6">
+                        <div style="background:#DCFCE7;border-radius:8px;padding:8px">
+                            <div style="font-family:'Space Mono',monospace;font-weight:900;color:#15803D;font-size:1.1rem">
+                                {% if classement.0.moyenne %}{{ classement.0.moyenne }}{% else %}—{% endif %}
+                            </div>
+                            <div style="font-size:0.65rem;color:#15803D;font-weight:700;text-transform:uppercase">Meilleur</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div style="background:#FEE2E2;border-radius:8px;padding:8px">
+                            <div style="font-family:'Space Mono',monospace;font-weight:900;color:#B91C1C;font-size:1.1rem">
+                                {% if classement|last %}{% with dernier=classement|last %}{{ dernier.moyenne|default:'—' }}{% endwith %}{% else %}—{% endif %}
+                            </div>
+                            <div style="font-size:0.65rem;color:#B91C1C;font-weight:700;text-transform:uppercase">Dernier</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endwith %}
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<a href="{% url 'professeur_dashboard' %}" class="btn btn-outline-secondary mt-3 fu">
+    <i class="bi bi-arrow-left me-2"></i>Retour au dashboard
+</a>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const allMoy = [{% for item in classement %}{% if item.moyenne is not None %}{{ item.moyenne }},{% endif %}{% endfor %}];
+if (allMoy.length > 0) {
+    const buckets = [0,0,0,0,0,0,0];
+    const labels  = ['< 8','8-10','10-12','12-14','14-16','16-18','≥ 18'];
+    const colors  = ['#EF4444','#F97316','#F59E0B','#84CC16','#22C55E','#14B8A6','#4F6EF7'];
+    allMoy.forEach(m => {
+        if (m < 8) buckets[0]++;
+        else if (m < 10) buckets[1]++;
+        else if (m < 12) buckets[2]++;
+        else if (m < 14) buckets[3]++;
+        else if (m < 16) buckets[4]++;
+        else if (m < 18) buckets[5]++;
+        else buckets[6]++;
+    });
+    new Chart(document.getElementById('distChart').getContext('2d'), {
+        type: 'bar',
+        data: { labels, datasets: [{ data: buckets, backgroundColor: colors, borderRadius: 6, borderSkipped: false }] },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, ticks: { stepSize: 1, font: { family: 'Nunito', weight: '700' } }, grid: { color: '#F1F5F9' } },
+                x: { ticks: { font: { family: 'Nunito', weight: '700', size: 10 } }, grid: { display: false } }
+            }
+        }
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}GesNotes{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --primary:#4F6EF7; --secondary:#F76F8E; --success:#22C55E;
+            --warning:#F59E0B; --danger:#EF4444; --teal:#14B8A6;
+            --purple:#8B5CF6; --bg:#F1F5F9; --sidebar-bg:#1E2A3B;
+            --sidebar-w:260px; --card-r:14px; --text:#1E293B; --text-muted:#64748B;
+        }
+        * { box-sizing:border-box; margin:0; padding:0; }
+        body { font-family:'Nunito',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+
+        /* ── Sidebar ── */
+        .sidebar {
+            position:fixed; top:0; left:0; width:var(--sidebar-w); height:100vh;
+            background:var(--sidebar-bg); display:flex; flex-direction:column;
+            z-index:200; overflow-y:auto;
+        }
+        .sidebar::-webkit-scrollbar { width:4px; }
+        .sidebar::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.1); border-radius:2px; }
+        .sidebar-brand { padding:22px 18px 16px; border-bottom:1px solid rgba(255,255,255,0.08); }
+        .brand-icon { width:38px;height:38px;background:var(--primary);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;color:#fff;margin-bottom:8px; }
+        .brand-name { font-size:1.15rem;font-weight:900;color:#fff;letter-spacing:-0.3px; }
+        .brand-sub  { font-size:0.68rem;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:1px;font-weight:700; }
+        .sidebar-user { margin:12px 10px;padding:10px 12px;background:rgba(255,255,255,0.06);border-radius:10px;border:1px solid rgba(255,255,255,0.08); }
+        .sidebar-user .u-name { font-weight:800;font-size:0.85rem;color:#fff; }
+        .role-chip { display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:0.62rem;font-weight:800;text-transform:uppercase;letter-spacing:0.5px;margin-top:3px; }
+        .role-etudiant  { background:rgba(34,197,94,0.2);  color:#4ade80; }
+        .role-professeur{ background:rgba(79,110,247,0.2); color:#818cf8; }
+        .role-admin     { background:rgba(245,158,11,0.2); color:#fbbf24; }
+        .sidebar-nav { padding:6px 8px; flex:1; }
+        .nav-section-label { font-size:0.6rem;text-transform:uppercase;letter-spacing:1.5px;color:rgba(255,255,255,0.28);font-weight:800;padding:12px 10px 4px; }
+        .nav-link-item {
+            display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:8px;
+            color:rgba(255,255,255,0.55);text-decoration:none;font-weight:700;font-size:0.83rem;
+            margin-bottom:1px;transition:all 0.15s ease;
+        }
+        .nav-link-item i { font-size:0.95rem;width:16px;text-align:center;flex-shrink:0; }
+        .nav-link-item:hover { background:rgba(255,255,255,0.07);color:rgba(255,255,255,0.9); }
+        .nav-link-item.active { background:var(--primary);color:#fff;box-shadow:0 4px 12px rgba(79,110,247,0.4); }
+        .nav-link-item.sub { padding-left:30px;font-size:0.78rem;color:rgba(255,255,255,0.4); }
+        .nav-link-item.sub:hover { color:rgba(255,255,255,0.75); }
+        .nav-link-item.sub.active { background:rgba(79,110,247,0.3);color:#a5b4fc;box-shadow:none; }
+        .sidebar-footer { padding:10px;border-top:1px solid rgba(255,255,255,0.08); }
+        .logout-link { display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:8px;color:rgba(255,255,255,0.45);text-decoration:none;font-weight:700;font-size:0.83rem;transition:all 0.15s; }
+        .logout-link:hover { background:rgba(239,68,68,0.15);color:#f87171; }
+
+        /* ── Main ── */
+        .main-wrap { margin-left:var(--sidebar-w);min-height:100vh;display:flex;flex-direction:column; }
+        .topbar { background:#fff;border-bottom:1px solid #E2E8F0;padding:0 28px;height:62px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100; }
+        .topbar-title { font-weight:900;font-size:1.1rem;color:var(--text); }
+        .topbar-right { display:flex;align-items:center;gap:10px;font-size:0.8rem;color:var(--text-muted);font-weight:600; }
+        .content { padding:26px 28px;flex:1; }
+
+        /* ── Components ── */
+        .stat-card { border-radius:var(--card-r);padding:18px 20px;color:#fff;position:relative;overflow:hidden; }
+        .stat-card::before { content:'';position:absolute;top:-15px;right:-15px;width:70px;height:70px;border-radius:50%;background:rgba(255,255,255,0.12); }
+        .stat-value { font-size:1.9rem;font-weight:900;font-family:'Space Mono',monospace;line-height:1.1; }
+        .stat-label { font-size:0.72rem;font-weight:700;opacity:0.85;text-transform:uppercase;letter-spacing:0.5px;margin-top:3px; }
+        .stat-icon  { font-size:1.6rem;opacity:0.8;margin-bottom:6px; }
+        .grad-blue   { background:linear-gradient(135deg,#4F6EF7,#6D87FA); }
+        .grad-pink   { background:linear-gradient(135deg,#F76F8E,#FF8FAB); }
+        .grad-teal   { background:linear-gradient(135deg,#14B8A6,#2DD4BF); }
+        .grad-amber  { background:linear-gradient(135deg,#F59E0B,#FBBF24); }
+        .grad-purple { background:linear-gradient(135deg,#8B5CF6,#A78BFA); }
+        .grad-green  { background:linear-gradient(135deg,#22C55E,#4ADE80); }
+
+        .card { border:1px solid #E2E8F0!important;border-radius:var(--card-r)!important;box-shadow:0 1px 6px rgba(0,0,0,0.05)!important; }
+        .card-header { background:#FAFBFF!important;border-bottom:1px solid #E2E8F0!important;border-radius:calc(var(--card-r) - 1px) calc(var(--card-r) - 1px) 0 0!important;padding:13px 18px!important;font-weight:800!important; }
+
+        .table thead th { font-size:0.7rem;text-transform:uppercase;letter-spacing:0.8px;font-weight:800;color:var(--text-muted);border-bottom:2px solid #E2E8F0;padding:9px 14px;background:#FAFBFF; }
+        .table tbody td { padding:10px 14px;vertical-align:middle;font-weight:600;border-bottom:1px solid #F1F5F9; }
+        .table tbody tr:last-child td { border-bottom:none; }
+        .table tbody tr:hover { background:#F8FAFF; }
+
+        .note-pill { display:inline-block;padding:3px 10px;border-radius:20px;font-family:'Space Mono',monospace;font-size:0.76rem;font-weight:700; }
+        .note-success { background:#DCFCE7;color:#15803D; }
+        .note-warning { background:#FEF9C3;color:#A16207; }
+        .note-danger  { background:#FEE2E2;color:#B91C1C; }
+        .note-neutral { background:#F1F5F9;color:#64748B; }
+
+        .prog-bar  { height:6px;background:#E2E8F0;border-radius:3px;overflow:hidden; }
+        .prog-fill { height:100%;border-radius:3px;transition:width 0.8s ease; }
+
+        .btn { font-weight:700;border-radius:8px;font-size:0.85rem; }
+        .btn-primary { background:var(--primary);border-color:var(--primary); }
+        .btn-primary:hover { background:#3B55E6;border-color:#3B55E6; }
+        .btn-success { background:var(--success);border-color:var(--success); }
+        .btn-outline-secondary { border-width:2px; }
+        .btn-outline-primary { border-color:var(--primary);color:var(--primary);border-width:2px; }
+
+        .alert { border:none;border-radius:10px;font-weight:600;font-size:0.86rem; }
+        .form-control,.form-select { border:2px solid #E2E8F0;border-radius:8px;font-weight:600;font-family:'Nunito',sans-serif; }
+        .form-control:focus,.form-select:focus { border-color:var(--primary);box-shadow:0 0 0 3px rgba(79,110,247,0.15); }
+        .form-label { font-weight:800;font-size:0.76rem;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);margin-bottom:5px; }
+
+        @keyframes fadeUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+        .fu  { animation:fadeUp 0.35s ease both; }
+        .fu1 { animation-delay:0.05s; }
+        .fu2 { animation-delay:0.10s; }
+        .fu3 { animation-delay:0.15s; }
+        .fu4 { animation-delay:0.20s; }
+
+        {% block extra_css %}{% endblock %}
+    </style>
+</head>
+<body>
+
+{% if request.user.is_authenticated %}
+<aside class="sidebar">
+    <div class="sidebar-brand">
+        <div class="brand-icon"><i class="bi bi-mortarboard-fill"></i></div>
+        <div class="brand-name">GesNotes</div>
+        <div class="brand-sub">Gestion des notes</div>
+    </div>
+
+    <div class="sidebar-user">
+        <div class="u-name"><i class="bi bi-person-circle me-1" style="color:rgba(255,255,255,0.35)"></i>{{ request.user.get_full_name|default:request.user.username }}</div>
+        <div class="role-chip role-{{ request.user.role }}">
+            {% if request.user.role == 'etudiant' %}<i class="bi bi-book"></i> Étudiant
+            {% elif request.user.role == 'professeur' %}<i class="bi bi-person-workspace"></i> Professeur
+            {% else %}<i class="bi bi-shield-check"></i> Admin{% endif %}
+        </div>
+    </div>
+
+    <nav class="sidebar-nav">
+
+        {% if request.user.role == 'etudiant' %}
+        <div class="nav-section-label">Mon espace</div>
+        <a href="{% url 'etudiant_dashboard' %}" class="nav-link-item {% if request.resolver_match.url_name == 'etudiant_dashboard' %}active{% endif %}">
+            <i class="bi bi-grid-1x2-fill"></i> Tableau de bord
+        </a>
+        <a href="{% url 'profil_etudiant' %}" class="nav-link-item {% if request.resolver_match.url_name == 'profil_etudiant' %}active{% endif %}">
+            <i class="bi bi-person-badge-fill"></i> Mon profil
+        </a>
+        <a href="{% url 'simulation_moyenne' %}" class="nav-link-item {% if request.resolver_match.url_name == 'simulation_moyenne' %}active{% endif %}">
+            <i class="bi bi-calculator-fill"></i> Simulation
+        </a>
+
+        {% elif request.user.role == 'professeur' %}
+        <div class="nav-section-label">Navigation</div>
+        <a href="{% url 'professeur_dashboard' %}" class="nav-link-item {% if request.resolver_match.url_name == 'professeur_dashboard' %}active{% endif %}">
+            <i class="bi bi-grid-1x2-fill"></i> Tableau de bord
+        </a>
+        <a href="{% url 'profil_professeur' %}" class="nav-link-item {% if request.resolver_match.url_name == 'profil_professeur' %}active{% endif %}">
+            <i class="bi bi-person-badge-fill"></i> Mon profil
+        </a>
+
+        {% if groupes_sidebar %}
+        <div class="nav-section-label">Mes groupes</div>
+        {% for gs in groupes_sidebar %}
+        <div class="nav-link-item" style="cursor:default;opacity:0.9">
+            <i class="bi bi-people-fill" style="color:#818cf8"></i>
+            <span style="font-weight:900;color:rgba(255,255,255,0.8)">{{ gs.groupe.nom }}</span>
+            <span style="font-size:0.65rem;color:rgba(255,255,255,0.3);margin-left:auto">{{ gs.groupe.etudiants.count }} étu.</span>
+        </div>
+        {% for mat in gs.matieres %}
+        <a href="{% url 'saisir_notes_groupe' gs.groupe.id mat.id %}"
+           class="nav-link-item sub {% if request.resolver_match.url_name == 'saisir_notes_groupe' and request.resolver_match.kwargs.groupe_id == gs.groupe.id and request.resolver_match.kwargs.matiere_id == mat.id %}active{% endif %}">
+            <i class="bi bi-pencil-square"></i> {{ mat.nom|truncatechars:22 }}
+        </a>
+        {% endfor %}
+        <a href="{% url 'classement_groupe' gs.groupe.id %}"
+           class="nav-link-item sub {% if request.resolver_match.url_name == 'classement_groupe' and request.resolver_match.kwargs.groupe_id == gs.groupe.id %}active{% endif %}">
+            <i class="bi bi-bar-chart-fill"></i> Classement {{ gs.groupe.nom }}
+        </a>
+        {% endfor %}
+        {% endif %}
+
+        {% else %}
+        <div class="nav-section-label">Administration</div>
+        <a href="{% url 'admin_dashboard' %}" class="nav-link-item {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}">
+            <i class="bi bi-bar-chart-fill"></i> Statistiques
+        </a>
+        <a href="/admin/" class="nav-link-item">
+            <i class="bi bi-gear-fill"></i> Panneau admin
+        </a>
+        {% endif %}
+    </nav>
+
+    <div class="sidebar-footer">
+        <a href="{% url 'logout' %}" class="logout-link">
+            <i class="bi bi-box-arrow-left"></i> Déconnexion
+        </a>
+    </div>
+</aside>
+{% endif %}
+
+<div class="main-wrap {% if not request.user.is_authenticated %}ms-0{% endif %}">
+    {% if request.user.is_authenticated %}
+    <header class="topbar">
+        <div class="topbar-title">{% block page_title %}GesNotes{% endblock %}</div>
+        <div class="topbar-right">
+            <i class="bi bi-calendar3"></i><span id="js-date"></span>
+        </div>
+    </header>
+    {% endif %}
+
+    <main class="content">
+        {% for msg in messages %}
+        <div class="alert alert-{% if msg.tags == 'error' %}danger{% else %}{{ msg.tags }}{% endif %} alert-dismissible fade show fu mb-3">
+            <i class="bi bi-{% if msg.tags == 'success' %}check-circle-fill{% else %}exclamation-triangle-fill{% endif %} me-2"></i>
+            {{ msg }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+        {% block content %}{% endblock %}
+    </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const el = document.getElementById('js-date');
+    if (el) el.textContent = new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

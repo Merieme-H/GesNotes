@@ -1,0 +1,140 @@
+{% extends 'notes/base.html' %}
+{% block title %}Espace Professeur — GesNotes{% endblock %}
+{% block page_title %}<i class="bi bi-person-workspace me-2" style="color:var(--primary)"></i>Espace Professeur{% endblock %}
+
+{% block content %}
+
+<!-- Bandeau -->
+<div class="card mb-4 fu" style="background:linear-gradient(135deg,#4F6EF7,#8B5CF6);border:none!important">
+    <div class="card-body py-3 px-4 d-flex align-items-center gap-4">
+        <div style="width:56px;height:56px;background:rgba(255,255,255,0.15);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;color:#fff">
+            <i class="bi bi-person-workspace"></i>
+        </div>
+        <div>
+            <div style="font-size:1.15rem;font-weight:900;color:#fff">Bienvenue, {{ professeur.user.get_full_name|default:professeur.user.username }} !</div>
+            <div style="color:rgba(255,255,255,0.72);font-size:0.83rem;margin-top:2px">
+                <i class="bi bi-book me-1"></i>{{ groupes_data|length }} groupe{% if groupes_data|length > 1 %}s{% endif %}
+                &nbsp;·&nbsp;<i class="bi bi-award me-1"></i>{{ professeur.specialite }}
+                {% if meilleur_groupe %}&nbsp;·&nbsp;<i class="bi bi-star-fill me-1" style="color:#FFD93D"></i>Meilleur groupe : <strong>{{ meilleur_groupe.groupe.nom }}</strong> ({{ meilleur_groupe.moyenne }}/20){% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Groupes -->
+    <div class="col-lg-8">
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <div style="width:10px;height:10px;border-radius:3px;background:var(--primary)"></div>
+            <span style="font-weight:900">Mes groupes</span>
+        </div>
+
+        {% for g in groupes_data %}
+        <div class="card mb-3 fu" style="animation-delay:{{ forloop.counter0 }}0ms">
+            <div style="height:4px;background:{% if g.rang == 1 %}linear-gradient(90deg,#F59E0B,#FBBF24){% elif g.rang == 2 %}linear-gradient(90deg,#94A3B8,#CBD5E1){% else %}linear-gradient(90deg,#4F6EF7,#8B5CF6){% endif %};border-radius:13px 13px 0 0"></div>
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div class="d-flex align-items-center gap-2">
+                        {% if g.rang == 1 %}
+                        <span style="background:#FEF9C3;color:#D97706;padding:3px 10px;border-radius:20px;font-size:0.72rem;font-weight:800"><i class="bi bi-trophy-fill me-1"></i>Meilleur groupe</span>
+                        {% endif %}
+                        <h6 style="font-weight:900;margin:0;color:#1E293B">{{ g.groupe.nom }}</h6>
+                        <span style="font-size:0.75rem;color:#94A3B8;font-weight:600">{{ g.groupe.filiere.nom }}</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        {% if g.moyenne %}
+                        <span class="note-pill {% if g.moyenne >= 12 %}note-success{% elif g.moyenne >= 10 %}note-warning{% else %}note-danger{% endif %}">{{ g.moyenne }}/20</span>
+                        {% endif %}
+                        <a href="{% url 'classement_groupe' g.groupe.id %}" class="btn btn-sm btn-outline-secondary">
+                            <i class="bi bi-bar-chart-line-fill me-1"></i>Classement
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Stats rapides -->
+                <div class="row g-2 mb-3">
+                    <div class="col-4">
+                        <div style="background:#F8FAFF;border-radius:8px;padding:10px;text-align:center">
+                            <div style="font-size:1.3rem;font-weight:900;color:#4F6EF7;font-family:'Space Mono',monospace">{{ g.nb_etudiants }}</div>
+                            <div style="font-size:0.65rem;color:#94A3B8;font-weight:700;text-transform:uppercase">Étudiants</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div style="background:#F8FAFF;border-radius:8px;padding:10px;text-align:center">
+                            <div style="font-size:1.3rem;font-weight:900;color:{% if g.taux_reussite and g.taux_reussite >= 75 %}#22C55E{% elif g.taux_reussite and g.taux_reussite >= 50 %}#F59E0B{% else %}#EF4444{% endif %};font-family:'Space Mono',monospace">
+                                {% if g.taux_reussite %}{{ g.taux_reussite }}%{% else %}—{% endif %}
+                            </div>
+                            <div style="font-size:0.65rem;color:#94A3B8;font-weight:700;text-transform:uppercase">Taux réussite</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div style="background:#F8FAFF;border-radius:8px;padding:10px;text-align:center">
+                            <div style="font-size:1.3rem;font-weight:900;color:#14B8A6;font-family:'Space Mono',monospace">{{ g.nb_complets }}/{{ g.nb_etudiants }}</div>
+                            <div style="font-size:0.65rem;color:#94A3B8;font-weight:700;text-transform:uppercase">Saisies complètes</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Matières du groupe -->
+                <div style="font-size:0.72rem;font-weight:800;color:#94A3B8;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">Matières à saisir</div>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for mat in g.matieres %}
+                    <a href="{% url 'saisir_notes_groupe' g.groupe.id mat.id %}"
+                       class="btn btn-sm {% if request.resolver_match.url_name == 'saisir_notes_groupe' and request.resolver_match.kwargs.matiere_id == mat.id and request.resolver_match.kwargs.groupe_id == g.groupe.id %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                        <i class="bi bi-pencil-square me-1"></i>{{ mat.nom|truncatechars:25 }}
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="card p-5 text-center fu">
+            <i class="bi bi-inbox" style="font-size:3rem;color:#CBD5E1"></i>
+            <h5 style="color:#94A3B8;font-weight:800;margin-top:12px">Aucune matière assignée</h5>
+            <p style="color:#CBD5E1;font-size:0.85rem">Contactez l'administrateur.</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Top 5 -->
+    <div class="col-lg-4">
+        {% if top_etudiants %}
+        <div class="card p-4 fu fu1" style="position:sticky;top:70px">
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <div style="width:10px;height:10px;border-radius:3px;background:#F59E0B"></div>
+                <span style="font-weight:900">Top étudiants</span>
+                <a href="{% url 'classement_global' %}" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-bar-chart-line-fill me-1"></i>Classement complet
+    </a>
+            </div>
+            {% for item in top_etudiants|slice:":5" %}
+            <div class="d-flex align-items-center gap-2 p-2 mb-1" style="border-radius:10px;{% if forloop.counter == 1 %}background:#FFFBEA{% endif %}">
+                <div style="width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:0.78rem;flex-shrink:0;
+                    {% if forloop.counter == 1 %}background:#F59E0B;color:#fff
+                    {% elif forloop.counter == 2 %}background:#94A3B8;color:#fff
+                    {% elif forloop.counter == 3 %}background:#CD7F32;color:#fff
+                    {% else %}background:#F1F5F9;color:#64748B{% endif %}">
+                    {% if forloop.counter == 1 %}<i class="bi bi-trophy-fill"></i>{% else %}{{ forloop.counter }}{% endif %}
+                </div>
+                <div style="flex:1;min-width:0">
+                    <div style="font-weight:800;font-size:0.83rem;color:#1E293B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+                        {{ item.etudiant.user.get_full_name|default:item.etudiant.user.username }}
+                    </div>
+                    <div style="font-size:0.68rem;color:#94A3B8;font-weight:600">
+                        {% if item.etudiant.groupe %}{{ item.etudiant.groupe.nom }} · {% endif %}{{ item.etudiant.filiere.nom }}
+                    </div>
+                </div>
+                <span class="note-pill {% if item.moyenne >= 12 %}note-success{% elif item.moyenne >= 10 %}note-warning{% else %}note-danger{% endif %}" style="font-size:0.75rem">{{ item.moyenne }}</span>
+            </div>
+            {% endfor %}
+
+            {% if top_etudiants|length > 5 %}
+            <div class="text-center mt-2" style="font-size:0.75rem;color:#94A3B8;font-weight:600">
+                + {{ top_etudiants|length|add:"-5" }} autres étudiants
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
